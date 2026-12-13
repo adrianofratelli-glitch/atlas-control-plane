@@ -89,12 +89,68 @@ class ClusterIdentityTests(unittest.TestCase):
                       "replicationSpecs": [{"regionConfigs": [{"electableSpecs": {"instanceSize": "M10"},
                                                                 "regionName": "US_EAST_1"}]}]})
             clusters.append(c)
-        with patch.dict(os.environ, {"MONGODB_URI": SRV_URI}), \
+        # Scope "all" explicitly: a local .env with TORRE_CLUSTER_SCOPE=uri must not leak in.
+        with patch.dict(os.environ, {"MONGODB_URI": SRV_URI, "TORRE_CLUSTER_SCOPE": "all"}), \
                 patch("backend.api.get_client", return_value=client), patch.object(client, "get_projects", return_value=[{"id": "p1", "name": "P"}]), \
                 patch.object(client, "get_clusters", return_value=clusters):
             rows = api._list_clusters_sync()["clusters"]
         self.assertEqual({r["cluster_name"]: r["is_uri_target"] for r in rows},
                          {"alpha": True, "beta": False, "gamma": False})
+
+
+class ClusterScopeTests(unittest.TestCase):
+    """TORRE_CLUSTER_SCOPE=uri lists only the cluster MONGODB_URI points to, so no
+    page or chat can pick a cluster whose driver connection the server lacks."""
+
+    def _rows(self, env: dict, labels=("alpha", "beta", "gamma")):
+        client = MagicMock()
+        clusters = []
+        for label in labels:
+            c = atlas_cluster(label)
+            c.update({"stateName": "IDLE", "replicationSpecs": [{"regionConfigs": [
+                {"electableSpecs": {"instanceSize": "M10"}, "regionName": "US_EAST_1"}]}]})
+            clusters.append(c)
+        with patch.dict(os.environ, env), \
+                patch("backend.api.get_client", return_value=client), \
+                patch.object(client, "get_projects", return_value=[{"id": "p1", "name": "P"}]), \
+                patch.object(client, "get_clusters", return_value=clusters):
+            return api._list_clusters_sync()["clusters"]
+
+    def test_default_lists_every_cluster(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("TORRE_CLUSTER_SCOPE", None)
+            rows = self._rows({"MONGODB_URI": SRV_URI})
+        self.assertEqual([r["cluster_name"] for r in rows], ["alpha", "beta", "gamma"])
+
+    def test_uri_scope_keeps_only_the_uri_target(self):
+        rows = self._rows({"MONGODB_URI": SRV_URI, "TORRE_CLUSTER_SCOPE": "uri"})
+        self.assertEqual([r["cluster_name"] for r in rows], ["alpha"])
+
+    def test_uri_scope_without_a_match_falls_back_to_all(self):
+        # A wrong or empty URI must not leave the UI with zero clusters.
+        for uri in ("", SRV_URI):
+            rows = self._rows({"MONGODB_URI": uri, "TORRE_CLUSTER_SCOPE": "uri"}, labels=("beta", "gamma"))
+            self.assertEqual([r["cluster_name"] for r in rows], ["beta", "gamma"])
+
+    def _finops(self, env: dict):
+        client = MagicMock()
+        clusters = []
+        for label in ("alpha", "beta"):
+            c = atlas_cluster(label)
+            c.update({"replicationSpecs": [{"regionConfigs": [{"electableSpecs": {"instanceSize": "M10"}}]}]})
+            clusters.append(c)
+        insight = {"nodes": [], "verdict": "ok", "action": "keep", "worst_node_p95": None, "cpu": None}
+        with patch.dict(os.environ, env), \
+                patch("backend.api.get_client", return_value=client), \
+                patch.object(client, "get_projects", return_value=[{"id": "p1", "name": "P"}]), \
+                patch.object(client, "get_clusters", return_value=clusters), \
+                patch("backend.api.collect_insights", return_value=insight):
+            return [r["cluster"] for r in api._finops_sync()["clusters"]]
+
+    def test_finops_follows_the_same_scope(self):
+        # FinOps lists clusters too: with scope "uri" it must not show the rest of the org.
+        self.assertEqual(self._finops({"MONGODB_URI": SRV_URI, "TORRE_CLUSTER_SCOPE": "all"}), ["alpha", "beta"])
+        self.assertEqual(self._finops({"MONGODB_URI": SRV_URI, "TORRE_CLUSTER_SCOPE": "uri"}), ["alpha"])
 
 
 if __name__ == "__main__":

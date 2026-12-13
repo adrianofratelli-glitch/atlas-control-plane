@@ -332,7 +332,21 @@ def _list_clusters_sync():
                 "autoscale_max": compute.get("maxInstanceSize", ""),
                 "autoscale_disk": bool((autoscale.get("diskGB") or {}).get("enabled")),
             })
-    return {"clusters": rows}
+    return {"clusters": _scope_rows(rows, lambda r: r["is_uri_target"])}
+
+
+def _scope_rows(rows: list, is_target) -> list:
+    """TORRE_CLUSTER_SCOPE=uri: keep only the cluster MONGODB_URI points to (cluster list,
+    hence every page selector and the chat, and the FinOps table), so no page targets or
+    shows a cluster the server has no driver connection to. Without a match (empty or
+    foreign URI) the full list stays: the UI must never open with zero clusters."""
+    if os.getenv("TORRE_CLUSTER_SCOPE", "all").strip().lower() != "uri":
+        return rows
+    scoped = [r for r in rows if is_target(r)]
+    if not scoped:
+        logger.warning("TORRE_CLUSTER_SCOPE=uri, mas nenhum cluster corresponde ao MONGODB_URI; listando todos.")
+        return rows
+    return scoped
 
 
 @app.get("/api/alerts")
@@ -530,6 +544,7 @@ def _finops_sync():
         except Exception:
             logger.exception("get_clusters failed project_id=%s", proj["id"])
             continue
+    work = _scope_rows(work, lambda item: _uri_targets(item[1]))
 
     def _tier_down(tier: str) -> Optional[str]:
         tiers = NVME_TIERS if tier.endswith("_NVME") else DEDICATED_TIERS

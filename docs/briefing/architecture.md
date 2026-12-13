@@ -173,6 +173,7 @@ Detalhado nó a nó em `agent-behavior.md`.
 | `GROVE_BASE_URL` / `GROVE_API_KEY` | sim (para o assistente) | gateway LLM; sem eles o assistente fica desligado, sem fallback para chave direta |
 | `MONGODB_DB` | não | banco de estado da Torre (padrão `torre`): histórico e checkpoints |
 | `MONGODB_URI` | não | criação de índices direta + histórico de chat + dados do assistente |
+| `TORRE_CLUSTER_SCOPE` | não | `all` (padrão) lista todos os clusters da org; `uri` lista só o cluster do `MONGODB_URI` no seletor de todas as telas, no chat e na tabela do FinOps (sem correspondência, volta a listar todos) |
 | `CLAUDE_MODEL` | não | default Sonnet 5 |
 | `API_AUTH_TOKEN` | não | liga autenticação bearer em todo endpoint `/api` não-health |
 | `TORRE_ACTION_DB` | não | caminho alternativo do SQLite de aprovações |
