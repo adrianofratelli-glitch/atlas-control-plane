@@ -14,6 +14,34 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "anthropic"  # teto declarado no manifesto
+        versions: [">=1"]
+      - dependency-name: "fastapi"  # teto declarado no manifesto
+        versions: [">=0.140"]
+      - dependency-name: "fpdf2"  # teto declarado no manifesto
+        versions: [">=3"]
+      - dependency-name: "jsonschema"  # teto declarado no manifesto
+        versions: [">=5"]
+      - dependency-name: "langfuse"  # teto declarado no manifesto
+        versions: [">=3"]
+      - dependency-name: "langgraph"  # teto declarado no manifesto
+        versions: [">=2"]
+      - dependency-name: "langgraph-checkpoint-mongodb"  # teto declarado no manifesto
+        versions: [">=1"]
+      - dependency-name: "mcp"  # teto declarado no manifesto
+        versions: [">=2"]
+      - dependency-name: "pymongo"  # teto declarado no manifesto
+        versions: [">=5"]
+      - dependency-name: "python-dotenv"  # teto declarado no manifesto
+        versions: [">=2"]
+      - dependency-name: "requests"  # teto declarado no manifesto
+        versions: [">=3"]
+      - dependency-name: "starlette"  # teto declarado no manifesto
+        versions: [">=2"]
+      - dependency-name: "urllib3"  # teto declarado no manifesto
+        versions: [">=3"]
+      - dependency-name: "uvicorn"  # teto declarado no manifesto
+        versions: [">=0.56"]
   - package-ecosystem: npm
     directory: "/frontend"
     versioning-strategy: increase-if-necessary
