@@ -74,7 +74,7 @@ def generate_pdf_report(
         "⌀-➿"           # misc technical / symbols / dingbats (✅⏳❌…)
         "⬀-⯿"           # misc symbols and arrows (⬆⬇)
         "︎️"            # variation selectors
-        "‍"                  # zero-width joiner
+        "\u200d"                  # zero-width joiner
         "]+"
     )
 

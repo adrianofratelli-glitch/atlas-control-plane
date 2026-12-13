@@ -439,7 +439,7 @@ class HostileEndpointTests(unittest.TestCase):
         return get
 
     def test_hostile_path_params_never_reach_atlas(self):
-        hostile = ["%2e%2e", "a" * 5000, "😀", '{"$gt":""}', "x%00y", "‮gnp", "a​b"]
+        hostile = ["%2e%2e", "a" * 5000, "😀", '{"$gt":""}', "x%00y", "\u202egnp", "a\u200bb"]
         with patch.object(requests.Session, "get", self._fake_get([])):
             for pid in hostile:
                 for route in ("measurements", "slow", "pa", "series"):

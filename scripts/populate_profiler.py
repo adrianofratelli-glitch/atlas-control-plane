@@ -54,7 +54,7 @@ def run(label, cursor_or_result):
     try:
         list(cursor_or_result)
         inc(True)
-    except Exception as e:
+    except Exception:
         inc(False)
 
 # ── WORKER ────────────────────────────────────────────────────────────

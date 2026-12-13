@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { H3, Body } from '@leafygreen-ui/typography'
+import { Body } from '@leafygreen-ui/typography'
 import Banner from '@leafygreen-ui/banner'
 import Icon from '@leafygreen-ui/icon'
 import { Leaf } from './components.jsx'

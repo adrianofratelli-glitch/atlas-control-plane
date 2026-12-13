@@ -1,10 +1,10 @@
 import { useClusterSelection } from '../cluster-context.jsx'
 import { useState } from 'react'
-import { H1, H3, Body } from '@leafygreen-ui/typography'
+import { H1 } from '@leafygreen-ui/typography'
 import Button from '@leafygreen-ui/button'
 import Banner from '@leafygreen-ui/banner'
 import Card from '@leafygreen-ui/card'
-import { KpiGrid, Kpi, Section, Empty, AtlasCapability } from '../components.jsx'
+import { Section, Empty, AtlasCapability } from '../components.jsx'
 import { getHealth } from '../api.js'
 import { ClusterPicker } from './_picker.jsx'
 
