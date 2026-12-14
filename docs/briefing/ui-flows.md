@@ -184,3 +184,7 @@ mudança na assinatura precisa ser replicada nas onze cópias e validada em
   na tabela do FinOps e na pílula de contexto do chat) — substituir no DOM
   (nós de texto **e** rótulos de `<option>`) imediatamente antes da captura,
   nunca recortar depois.
+  Troque por `POC Demo - Cards` / `demo-cluster`. Capturas em `docs/screenshots/`,
+  1600×1000, contra a org real, em páginas com dados (Visão Geral, Saúde, Escala,
+  FinOps, Assistente; Índices e Consultas ficam vazios num cluster ocioso). O chat
+  mostra de propósito o assistente recusando inventar 24h com janela de 5 min.
