@@ -7,6 +7,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { KpiGrid, Kpi, Section, AtlasCapability } from '../components.jsx'
 import { getFinops, getInvoice, streamAssistant, downloadReport } from '../api.js'
+import { errMsg } from '../errors.js'
 
 const fmt = (n) => Math.round(n).toLocaleString('pt-BR')
 const pct = (n) => n == null ? '—' : `${n}%`
@@ -28,7 +29,7 @@ export default function FinOps({ clusters }) {
   const load = async () => {
     setBusy(true); setError('')
     try { setData(await getFinops()) }
-    catch (e) { setData(null); setError(e?.response?.data?.detail || e.message) }
+    catch (e) { setData(null); setError(errMsg(e)) }
     finally { setBusy(false) }
   }
   useEffect(() => {

@@ -8,6 +8,7 @@ import Card from '@leafygreen-ui/card'
 import { KpiGrid, Kpi, Section, Empty, AtlasCapability } from '../components.jsx'
 import { getScaling, getLiveMetrics, scaleCluster } from '../api.js'
 import { ClusterPicker } from './_picker.jsx'
+import { errMsg } from '../errors.js'
 
 export default function Scale({ clusters, config }) {
   const [sel, setSel] = useClusterSelection()
@@ -31,7 +32,7 @@ export default function Scale({ clusters, config }) {
           const result = await getLiveMetrics(sel.project_id, sel.cluster_name, sel.tier)
           if (!cancelled) { setLive(result); setLiveError('') }
         }
-      } catch (e) { if (!cancelled) setLiveError(e?.response?.data?.detail || 'Não foi possível atualizar as métricas.') }
+      } catch (e) { if (!cancelled) setLiveError(errMsg(e, 'Não foi possível atualizar as métricas.')) }
       finally { livePending = false; if (!cancelled) setLoading(false) }
     }
     const pollRecommendation = async () => {
@@ -69,7 +70,7 @@ export default function Scale({ clusters, config }) {
   const doScale = async () => {
     setConfirm(false)
     try { const r = await scaleCluster(sel.project_id, sel.cluster_name, newTier); setMsg({ ok: true, t: `Scaling iniciado! Status: ${r.state}. O cluster entrará em UPDATING por alguns minutos.` }) }
-    catch (e) { setMsg({ ok: false, t: e?.response?.data?.detail || e.message }) }
+    catch (e) { setMsg({ ok: false, t: errMsg(e) }) }
   }
 
   const recColor = rec?.severity === 'high' ? 'danger' : rec?.severity === 'med' ? 'warning' : 'success'

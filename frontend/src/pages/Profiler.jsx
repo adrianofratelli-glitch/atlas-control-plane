@@ -8,6 +8,7 @@ import { KpiGrid, Kpi, Empty, AtlasCapability } from '../components.jsx'
 import { getSlow, explainQuery } from '../api.js'
 import { ClusterPicker } from './_picker.jsx'
 import QueryDetails from '../components/QueryDetails.jsx'
+import { errMsg } from '../errors.js'
 
 const PLAN = { COLLSCAN: '🔴 COLLSCAN', IXSCAN: '🟢 IXSCAN', FETCH: '🟡 FETCH', SORT: '🟠 SORT', IDHACK: '🟢 IDHACK' }
 const WRITE_OPS = ['insert', 'update', 'remove', 'delete', 'findAndModify']
@@ -71,7 +72,7 @@ export default function Profiler({ clusters, config }) {
       }
       setRows(Object.values(map).map(r => ({ ...r, avgDur: Math.round(r.totalDur / r.count) })))
       setMeta({ limit: data.limit, truncated: !!data.truncated, total: (data.slowQueries || []).length })
-    } catch (e) { setErr(e?.response?.data?.detail || e.message) }
+    } catch (e) { setErr(errMsg(e)) }
     finally { setBusy(false) }
   }
 
@@ -80,7 +81,7 @@ export default function Profiler({ clusters, config }) {
     try {
       setExpl({ key, busy: false, data: await explainQuery(r.ns, r.filter, sel.project_id, sel.cluster_name, { sort: r.sort, limit: r.limit }) })
     } catch (e) {
-      setExpl({ key, busy: false, err: e?.response?.data?.detail || e.message })
+      setExpl({ key, busy: false, err: errMsg(e) })
     }
   }
 

@@ -8,6 +8,7 @@ import { Section, Empty, AtlasCapability } from '../components.jsx'
 import { getPA, createIndex, streamAnalyze, downloadReport } from '../api.js'
 import { ClusterPicker } from './_picker.jsx'
 import QueryDetails from '../components/QueryDetails.jsx'
+import { errMsg } from '../errors.js'
 
 export default function PerformanceAdvisor({ clusters, config }) {
   const [sel, setSel] = useClusterSelection()
@@ -21,7 +22,7 @@ export default function PerformanceAdvisor({ clusters, config }) {
   const load = async () => {
     setBusy(true); setErr(null); setData(null); setAnalysis(''); setIdxMsg(null)
     try { setData(await getPA(sel.project_id, sel.cluster_name)) }
-    catch (e) { setErr(e?.response?.data?.detail || e.message) }
+    catch (e) { setErr(errMsg(e)) }
     finally { setBusy(false) }
   }
 
@@ -39,7 +40,7 @@ export default function PerformanceAdvisor({ clusters, config }) {
       const r = await createIndex(ns, indexKeys, sel.project_id, sel.cluster_name)
       setIdxMsg({ i, ok: !String(r.result).startsWith('❌'), text: r.result })
     } catch (e) {
-      setIdxMsg({ i, ok: false, text: e?.response?.data?.detail || e.message })
+      setIdxMsg({ i, ok: false, text: errMsg(e) })
     }
   }
 

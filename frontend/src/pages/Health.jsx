@@ -7,15 +7,18 @@ import Card from '@leafygreen-ui/card'
 import { Section, Empty, AtlasCapability } from '../components.jsx'
 import { getHealth } from '../api.js'
 import { ClusterPicker } from './_picker.jsx'
+import { errMsg } from '../errors.js'
 
 export default function Health({ clusters }) {
   const [sel, setSel] = useClusterSelection()
   const [hs, setHs] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
 
   const calc = async () => {
-    setBusy(true); setHs(null)
+    setBusy(true); setHs(null); setErr(null)
     try { setHs(await getHealth(sel.project_id, sel.cluster_name)) }
+    catch (e) { setErr(errMsg(e)) }
     finally { setBusy(false) }
   }
 
@@ -27,6 +30,7 @@ export default function Health({ clusters }) {
         <ClusterPicker clusters={clusters} value={sel} onChange={setSel} />
         <Button variant="primary" onClick={calc} disabled={busy}>{busy ? 'Calculando…' : '❤️ Calcular Health Score'}</Button>
       </div>
+      {err && <Banner variant="danger" style={{ marginBottom: 12 }}>{err}</Banner>}
 
       {!hs && <Empty icon="🏥" title="Avalie a saúde do cluster" hint="Clique em Calcular Health Score para uma nota 0–100 com o detalhamento de cada componente e como melhorar." />}
       {hs && hs.score === null && (

@@ -5,6 +5,7 @@ import Icon from '@leafygreen-ui/icon'
 import { Leaf } from './components.jsx'
 import { getConfig, getClusters } from './api.js'
 import { ClusterContext } from './cluster-context.jsx'
+import { errMsg } from './errors.js'
 
 const Overview = lazy(() => import('./pages/Overview.jsx'))
 const Scale = lazy(() => import('./pages/Scale.jsx'))
@@ -35,7 +36,7 @@ export default function App() {
   useEffect(() => {
     Promise.all([getConfig(), getClusters()])
       .then(([cfg, cls]) => { setConfig(cfg); setClusters(cls) })
-      .catch(e => setError(e?.response?.data?.detail || e.message))
+      .catch(e => setError(errMsg(e)))
       .finally(() => setLoading(false))
   }, [])
 
