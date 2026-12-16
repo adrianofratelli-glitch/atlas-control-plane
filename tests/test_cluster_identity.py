@@ -61,7 +61,7 @@ class ClusterIdentityTests(unittest.TestCase):
     def test_assert_uri_targets_refuses_sibling_cluster(self):
         client = MagicMock()
         with patch.dict(os.environ, {"MONGODB_URI": SRV_URI}), \
-                patch("backend.api.get_client", return_value=client), patch.object(client, "get_cluster", return_value=atlas_cluster("beta")):
+                patch("backend.api.nucleo.get_client", return_value=client), patch.object(client, "get_cluster", return_value=atlas_cluster("beta")):
             with self.assertRaises(api.HTTPException) as ctx:
                 api._assert_uri_targets("p1", "beta")
         self.assertEqual(ctx.exception.status_code, 409)
@@ -69,13 +69,13 @@ class ClusterIdentityTests(unittest.TestCase):
     def test_assert_uri_targets_accepts_the_uri_cluster(self):
         client = MagicMock()
         with patch.dict(os.environ, {"MONGODB_URI": SRV_URI}), \
-                patch("backend.api.get_client", return_value=client), patch.object(client, "get_cluster", return_value=atlas_cluster("alpha")):
+                patch("backend.api.nucleo.get_client", return_value=client), patch.object(client, "get_cluster", return_value=atlas_cluster("alpha")):
             api._assert_uri_targets("p1", "alpha")
 
     def test_cluster_without_published_hosts_fails_closed(self):
         client = MagicMock()
         with patch.dict(os.environ, {"MONGODB_URI": SRV_URI}), \
-                patch("backend.api.get_client", return_value=client), patch.object(client, "get_cluster", return_value={"name": "alpha"}):
+                patch("backend.api.nucleo.get_client", return_value=client), patch.object(client, "get_cluster", return_value={"name": "alpha"}):
             with self.assertRaises(api.HTTPException) as ctx:
                 api._assert_uri_targets("p1", "alpha")
         self.assertEqual(ctx.exception.status_code, 503)
@@ -91,7 +91,7 @@ class ClusterIdentityTests(unittest.TestCase):
             clusters.append(c)
         # Scope "all" explicitly: a local .env with TORRE_CLUSTER_SCOPE=uri must not leak in.
         with patch.dict(os.environ, {"MONGODB_URI": SRV_URI, "TORRE_CLUSTER_SCOPE": "all"}), \
-                patch("backend.api.get_client", return_value=client), patch.object(client, "get_projects", return_value=[{"id": "p1", "name": "P"}]), \
+                patch("backend.api.nucleo.get_client", return_value=client), patch.object(client, "get_projects", return_value=[{"id": "p1", "name": "P"}]), \
                 patch.object(client, "get_clusters", return_value=clusters):
             rows = api._list_clusters_sync()["clusters"]
         self.assertEqual({r["cluster_name"]: r["is_uri_target"] for r in rows},
@@ -111,7 +111,7 @@ class ClusterScopeTests(unittest.TestCase):
                 {"electableSpecs": {"instanceSize": "M10"}, "regionName": "US_EAST_1"}]}]})
             clusters.append(c)
         with patch.dict(os.environ, env), \
-                patch("backend.api.get_client", return_value=client), \
+                patch("backend.api.nucleo.get_client", return_value=client), \
                 patch.object(client, "get_projects", return_value=[{"id": "p1", "name": "P"}]), \
                 patch.object(client, "get_clusters", return_value=clusters):
             return api._list_clusters_sync()["clusters"]
@@ -141,10 +141,10 @@ class ClusterScopeTests(unittest.TestCase):
             clusters.append(c)
         insight = {"nodes": [], "verdict": "ok", "action": "keep", "worst_node_p95": None, "cpu": None}
         with patch.dict(os.environ, env), \
-                patch("backend.api.get_client", return_value=client), \
+                patch("backend.api.nucleo.get_client", return_value=client), \
                 patch.object(client, "get_projects", return_value=[{"id": "p1", "name": "P"}]), \
                 patch.object(client, "get_clusters", return_value=clusters), \
-                patch("backend.api.collect_insights", return_value=insight):
+                patch("backend.api.rotas_cluster.collect_insights", return_value=insight):
             return [r["cluster"] for r in api._finops_sync()["clusters"]]
 
     def test_finops_follows_the_same_scope(self):

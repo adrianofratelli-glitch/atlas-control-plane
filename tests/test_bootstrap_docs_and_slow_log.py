@@ -120,7 +120,7 @@ class ScalingTierTests(unittest.TestCase):
             return {"nodes": [], "verdict": "ok", "action": "keep", "worst_node_p95": None, "cpu": None}
 
         with patch.object(type(api.get_client()), "get_cluster", return_value=cluster), \
-                patch.object(api, "collect_insights", fake_collect):
+                patch.object(api.rotas_cluster, "collect_insights", fake_collect):
             return self.client.get(path), seen
 
     def test_missing_tier_is_resolved_from_the_cluster(self):

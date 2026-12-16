@@ -19,7 +19,7 @@ Admin API — não um resumo pré-mastigado.
 | Camada | Escolha | Onde |
 |---|---|---|
 | Frontend | React 18 + Vite + LeafyGreen (design system MongoDB) | `frontend/src/` |
-| Backend | FastAPI (Python) | `backend/api.py` |
+| Backend | FastAPI (Python) | `backend/api/` |
 | Cluster observado | Atlas Admin API v2 (`HTTPDigestAuth`) | `backend/atlas_client.py` |
 | IA — análise/chat | Claude via gateway configurado, evidências pelo MCP real | `backend/assistant_runtime.py`, `backend/assistant_graph.py`, `backend/assistant_report.py` |
 | PDF | Renderização local do texto recebido | `backend/ai_agent.py` |
@@ -33,7 +33,7 @@ Admin API — não um resumo pré-mastigado.
 
 | Arquivo | Papel |
 |---|---|
-| `backend/api.py` | backend FastAPI, todas as rotas `/api/...`, middleware de request-id e métricas, auth opcional por bearer token |
+| `backend/api/` | backend FastAPI, todas as rotas `/api/...`, middleware de request-id e métricas, auth opcional por bearer token |
 | `backend/cluster_identity.py` | decide se o `MONGODB_URI` aponta para o cluster selecionado, por interseção de hosts (ADR-001) |
 | `backend/atlas_client.py` | cliente da Atlas Admin API v2 + heurística determinística de recomendação de escala |
 | `backend/ai_agent.py` | utilitários de uso do modelo, renderização de PDF e helpers legados; rotas da UI usam o runtime MCP |
@@ -55,7 +55,7 @@ Admin API — não um resumo pré-mastigado.
 
 ```
 React (frontend/src/pages/*.jsx)
-  --axios /api--> FastAPI (backend/api.py)
+  --axios /api--> FastAPI (backend/api/)
       --> atlas_client.AtlasClient --> Atlas Admin API v2
       (heurística de escala roda em atlas_client.recommend_scaling, testada com unittest)
   <-- JSON --
@@ -156,7 +156,7 @@ Detalhado nó a nó em `agent-behavior.md`.
   a análise simples reusam o mesmo modelo/config, evitando duas fontes de
   verdade sobre "qual Claude está respondendo".
 
-- **`AtlasClient` é singleton por processo** (`backend/api.py:get_client`), reconstruído só quando as
+- **`AtlasClient` é singleton por processo** (`backend/api/nucleo.py:get_client`), reconstruído só quando as
   credenciais do `.env` mudam: recriá-lo a cada request perdia o pooling da `requests.Session`.
 - **Rotas que esperam a Admin API não bloqueiam o event loop:** `/api/clusters` e `/api/finops` são
   `async def` com o corpo síncrono em `run_in_threadpool`.

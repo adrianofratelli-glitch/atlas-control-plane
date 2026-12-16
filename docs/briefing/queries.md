@@ -55,7 +55,7 @@ Coberto por teste (`tests/`).
 ### 2.1 `create_index_direct` — `backend/atlas_client.py:600-665`
 
 Único ponto de escrita **direta via pymongo** fora do assistente operacional.
-Chamado por `POST /api/index` (`backend/api.py:764-772`), que já validou namespace e
+Chamado por `POST /api/index` (`backend/api/consultas.py:169-176`), que já validou namespace e
 chaves antes de chegar aqui.
 
 ```python
@@ -72,7 +72,7 @@ name = mc[db_name][coll_name].create_index(keys)   # backend/atlas_client.py:640
   sugestão, o operador aprova o namespace/chaves na UI, e o índice é criado no
   cluster real, sem precisar abrir um shell.
 
-### 2.2 Guarda — validação de namespace e chaves (`backend/api.py`, usada também por `backend/assistant_tools.py`)
+### 2.2 Guarda — validação de namespace e chaves (`backend/api/consultas.py`, usada também por `backend/assistant_tools.py`)
 
 ```python
 _NAMESPACE_RE = re.compile(r"^[A-Za-z0-9_-]{1,63}\.[A-Za-z0-9_-]{1,120}$")
@@ -88,21 +88,21 @@ lista fechada; no máximo 10 chaves por corpo. **Por que**: namespace vindo de
 UI indo direto pro driver é injeção esperando acontecer — coberto por teste,
 sem exigir cluster.
 
-### 2.3 `/api/explain` — `backend/api.py:732-758`
+### 2.3 `/api/explain` — `backend/api/consultas.py:137-165`
 
-Antes do driver, `_assert_uri_targets` (`backend/api.py:633`) exige que o `MONGODB_URI`
+Antes do driver, `_assert_uri_targets` (`backend/api/consultas.py:37`) exige que o `MONGODB_URI`
 compartilhe um host com o cluster selecionado (`backend/cluster_identity.py`, ADR-001):
 cluster irmão do mesmo projeto → 409; Admin API fora ou cluster sem host publicado → 503.
 A mesma guarda vale para `/api/index` e para as ferramentas `mongo_*` do assistente.
 
 Roda `explain("executionStats")` real via `mc[db_name].command("explain",
 {"find": coll, "filter": filter, "sort": sort, "limit": limit, "maxTimeMS": 10000},
-verbosity="executionStats")` (`backend/api.py:744-754`). `sort` (só 1/-1, campos validados) e
+verbosity="executionStats")` (`backend/api/consultas.py:158-158`). `sort` (só 1/-1, campos validados) e
 `limit` (1–100) são opcionais e vêm da consulta capturada no slow log: o filtro sozinho não
 mostra se um índice atende a ordenação. Filtro passa por `_assert_filter_is_safe`
-(`backend/api.py:689-699`), que rejeita recursivamente `$where`, `$function`,
+(`backend/api/consultas.py:93-103`), que rejeita recursivamente `$where`, `$function`,
 `$accumulator`, `$expr` — operadores que rodam JS/expressão arbitrária no
-servidor. `summarize_explain` (`backend/api.py:723`) percorre o plano vencedor inteiro (inclui o
+servidor. `summarize_explain` (`backend/api/consultas.py:119`) percorre o plano vencedor inteiro (inclui o
 `queryPlan` do SBE) e devolve a cadeia de stages (ex.: `SORT → FETCH → IXSCAN`),
 `totalDocsExamined`, `totalKeysExamined`, `nReturned`, tempo e os índices usados (ou
 `"COLLSCAN (sem índice)"`). Até 2026-11-13 o índice era procurado só um nível abaixo da raiz, e um
@@ -278,7 +278,7 @@ em campo de escrita frequente, não só leitura.
   drop_collection/set_validator/create_search_index/update_search_index/
   drop_search_index` + `atlas_scale`).
 - **Endpoints REST que tocam o cluster observado diretamente**: `/api/explain`
-  e `/api/index` (`backend/api.py`), além de `create_index_direct`
+  e `/api/index` (`backend/api/consultas.py`), além de `create_index_direct`
   (`backend/atlas_client.py:608`).
 - **Chamadas de leitura à Atlas Admin API v2**: 13 métodos distintos em
   `backend/atlas_client.py`, com cache TTL em 3 delas (projetos, clusters, primário).

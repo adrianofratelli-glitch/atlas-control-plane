@@ -1,4 +1,4 @@
-"""Unit tests for api.py's injection guards. Importing api triggers FastAPI
+"""Unit tests for backend.api's injection guards. Importing api triggers FastAPI
 app construction (no network calls at import time), so this is safe without
 Atlas/Mongo credentials configured."""
 

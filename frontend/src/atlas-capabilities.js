@@ -2,7 +2,7 @@
 // Paths are the Atlas Admin API v2 paths used by backend/atlas_client.py (base
 // https://cloud.mongodb.com/api/atlas/v2); tests/test_atlas_capabilities.py fails if a
 // path here is not called there, so this panel cannot drift from the code.
-// Driver commands go through MONGODB_URI (backend/api.py) and only run on that cluster.
+// Driver commands go through MONGODB_URI (backend/api/) and only run on that cluster.
 
 export const ATLAS_CAPABILITIES = {
   overview: {

@@ -40,7 +40,7 @@ Also in the menu: **Performance Advisor** (suggested indexes, one-click creation
 
 ```mermaid
 flowchart LR
-    UI["React 18 + Vite + LeafyGreen"] -- "/api" --> API["FastAPI (backend/api.py)"]
+    UI["React 18 + Vite + LeafyGreen"] -- "/api" --> API["FastAPI (backend/api/)"]
     API --> AC["backend/atlas_client.py<br/>Admin API v2, TTL caches, tier heuristic"]
     API --> AI["backend/assistant_runtime.py<br/>Claude tool loop over MCP + PDF"]
     API --> CM["backend/chat_memory.py"]
@@ -158,7 +158,7 @@ Set a long, random `API_AUTH_TOKEN`; it protects the API routes and metrics whil
 
 ```
 backend/            runtime Python (pacote importavel: uvicorn backend.api:app)
-  api.py            FastAPI routes, middleware, authentication
+  api/              FastAPI package: one submodule per area (routes, middleware, authentication)
   atlas_client.py   Admin API v2 client + scaling recommendations
   llm_gateway.py    the only LLM entry point (Grove via pov-shared, fail closed)
   assistant_*.py    MCP tool loop (LangGraph), tools, approvals, reports

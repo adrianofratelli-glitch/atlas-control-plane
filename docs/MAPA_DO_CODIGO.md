@@ -8,8 +8,15 @@ Os caminhos abaixo são relativos à raiz do repositório. Complementos: [archit
 
 ```
 backend/                       todo o servidor Python (FastAPI)
-  api.py                       app e rotas /api/*: config, clusters, alertas, Advisor, slow queries, health, escala,
-                               FinOps, explain, criar índice, relatório, conversas; monta o router do assistente
+  api/                         pacote FastAPI (`uvicorn backend.api:app`); leitura `api.X` resolve no dono, troca no
+                               pacote é recusada (troque no submódulo); ordem dos imports no __init__ = ordem das rotas
+    nucleo.py                  .env, logging, tracing, regiões e câmbio, cliente da Admin API (singleton), validação da URL
+    app_http.py                app, lifespan, handler de Admin API fora do ar, CORS, token opcional, observabilidade
+    rotas_status.py            métricas, saúde, liveness, `_mongo` (clientes diretos), config, clusters
+    rotas_cluster.py           alertas, fatura, Advisor, slow queries, medições, séries, health, FinOps, escala, ao vivo
+    consultas.py               explain e criar índice (travas de URI, namespace, chaves e filtro), custo
+    assistente.py              análise, chat legado, relatório PDF, conversas; por último o router do assistente
+    __main__.py                `python -m backend.api` (servidor local com reload)
   assistant_api.py             router /api/assistant: stream NDJSON do assistente e cartões de aprovação
   assistant_runtime.py         um turno do assistente: abre o servidor MCP, lista ferramentas, roda o loop, traça no Langfuse
   assistant_graph.py           o loop modelo -> ferramentas em LangGraph (call_model / call_tools); checkpoint no Mongo
@@ -49,26 +56,26 @@ Seletor de cluster e pílulas de configuração ficam em `frontend/src/App.jsx` 
 
 | Tela / botão | Componente (arquivo:linha) | Chamada HTTP | Handler (arquivo:linha) | Função de negócio | Onde toca o MongoDB / Atlas |
 |---|---|---|---|---|---|
-| Abrir o app (config + lista de clusters) | `frontend/src/App.jsx:36` | `GET /api/config`, `GET /api/clusters` | `backend/api.py:272` `config`; `api.py:288` `list_clusters` -> `_list_clusters_sync` (295) | `AtlasClient.get_projects` (`atlas_client.py:158`), `get_clusters` (193) | Atlas Admin API `/groups`, `/groups/{id}/clusters`; nenhum acesso Mongo |
-| Visão Geral: alertas e fatura | `frontend/src/pages/Overview.jsx:16`; `FinOps.jsx:36` | `GET /api/alerts`, `GET /api/invoice` | `api.py:339` `alerts`; `api.py:351` `invoice` | `get_open_alerts` (`atlas_client.py:571`), `get_pending_invoice` (581) | Atlas Admin API `/alerts`, `/invoices/pending` |
-| Índices: "Buscar Recomendações" | `frontend/src/pages/PerformanceAdvisor.jsx:52` -> `load` (21), `getPA` | `GET /api/cluster/{project}/{cluster}/pa` | `api.py:370` `perf_advisor` | `AtlasClient.get_suggested_indexes` (`atlas_client.py:556`) | Atlas Admin API `performanceAdvisor/suggestedIndexes` |
-| Índices: "Executar Índice" | `PerformanceAdvisor.jsx:77` -> `runIndex` (36), `createIndex` | `POST /api/index` | `api.py:765` `create_index` (valida em `_assert_namespace_is_safe` 664, `_assert_index_keys_are_safe` 676, `_assert_uri_targets` 633) | `atlas_client.py::create_index_direct` (600) | `create_index(keys)` no cluster observado (`atlas_client.py:640`), via `MONGODB_URI` |
-| Índices: "Analisar com IA" e exportar relatório | `PerformanceAdvisor.jsx:91` -> `analyze` (28), `streamAnalyze`; exportar `PerformanceAdvisor.jsx:95` | `POST /api/analyze`; `POST /api/report` | `api.py:807` `analyze`; `api.py:902` `report` | `_mcp_text_response` (`api.py:786`) -> `assistant_api.py::assistant` (modo `report`) -> `assistant_report.py::run_report`; PDF: `ai_agent.py::generate_pdf_report` (51) | via ferramentas MCP (ver Assistente); histórico não é gravado no modo report |
-| Consultas: "Carregar Slow Queries" | `frontend/src/pages/Profiler.jsx:97` -> `load` (34) | `GET /api/cluster/{project}/{cluster}/slow` | `api.py:381` `slow_queries` | `AtlasClient.get_slow_queries` (`atlas_client.py:561`) | Atlas Admin API `performanceAdvisor/slowQueryLogs` |
-| Consultas: "plano" / explain de uma query | `Profiler.jsx:156,187` -> `runExplain` (70) | `POST /api/explain` | `api.py:733` `explain_query` | `explain` direto (`api.py:754`) | `command("explain", {find..., maxTimeMS})` no cluster observado, via `_mongo` (`api.py:262`) |
-| Saúde: "Calcular Health Score" | `frontend/src/pages/Health.jsx:27` (`getHealth` em 18) | `GET /api/cluster/{project}/{cluster}/health` | `api.py:415` `health` | usa `get_primary`, `get_suggested_indexes`, `get_slow_queries`, `get_measurements` | Atlas Admin API (métricas, Advisor, slow log) |
-| Escala: abrir a página (recomendação e métricas ao vivo) | `frontend/src/pages/Scale.jsx:31,38` | `GET .../live`, `GET .../scaling` | `api.py:583` `live_metrics`; `api.py:563` `scaling` | `get_cluster_processes`, `get_measurements`; `AtlasClient.recommend_scaling` (`atlas_client.py:459`), `estimate_cost` (590) | Atlas Admin API |
-| Escala: "Executar Scaling" -> "Confirmar" | `Scale.jsx:166,168` -> `scaleCluster` (70) | `POST /api/cluster/{project}/{cluster}/scale` | `api.py:604` `scale` | `AtlasClient.scale_cluster` (`atlas_client.py:204`) | Atlas Admin API (PATCH no cluster); muda o tier de verdade |
-| FinOps: "Atualizar métricas" | `frontend/src/pages/FinOps.jsx:81` -> `load` (28) | `GET /api/finops` | `api.py:512` `finops` -> `_finops_sync` (518) | `estimate_cost`, `cluster_insights`, `_tier_down` | Atlas Admin API |
+| Abrir o app (config + lista de clusters) | `frontend/src/App.jsx:36` | `GET /api/config`, `GET /api/clusters` | `backend/api/rotas_status.py:74` `config`; `backend/api/rotas_status.py:90` `list_clusters` -> `_list_clusters_sync` (295) | `AtlasClient.get_projects` (`atlas_client.py:158`), `get_clusters` (193) | Atlas Admin API `/groups`, `/groups/{id}/clusters`; nenhum acesso Mongo |
+| Visão Geral: alertas e fatura | `frontend/src/pages/Overview.jsx:16`; `FinOps.jsx:36` | `GET /api/alerts`, `GET /api/invoice` | `backend/api/rotas_cluster.py:22` `alerts`; `backend/api/rotas_cluster.py:34` `invoice` | `get_open_alerts` (`atlas_client.py:571`), `get_pending_invoice` (581) | Atlas Admin API `/alerts`, `/invoices/pending` |
+| Índices: "Buscar Recomendações" | `frontend/src/pages/PerformanceAdvisor.jsx:52` -> `load` (21), `getPA` | `GET /api/cluster/{project}/{cluster}/pa` | `backend/api/rotas_cluster.py:53` `perf_advisor` | `AtlasClient.get_suggested_indexes` (`atlas_client.py:556`) | Atlas Admin API `performanceAdvisor/suggestedIndexes` |
+| Índices: "Executar Índice" | `PerformanceAdvisor.jsx:77` -> `runIndex` (36), `createIndex` | `POST /api/index` | `backend/api/consultas.py:169` `create_index` (valida em `_assert_namespace_is_safe` 664, `_assert_index_keys_are_safe` 676, `_assert_uri_targets` 633) | `atlas_client.py::create_index_direct` (600) | `create_index(keys)` no cluster observado (`atlas_client.py:640`), via `MONGODB_URI` |
+| Índices: "Analisar com IA" e exportar relatório | `PerformanceAdvisor.jsx:91` -> `analyze` (28), `streamAnalyze`; exportar `PerformanceAdvisor.jsx:95` | `POST /api/analyze`; `POST /api/report` | `backend/api/assistente.py:48` `analyze`; `backend/api/assistente.py:143` `report` | `_mcp_text_response` (`backend/api/assistente.py:143`) -> `assistant_api.py::assistant` (modo `report`) -> `assistant_report.py::run_report`; PDF: `ai_agent.py::generate_pdf_report` (51) | via ferramentas MCP (ver Assistente); histórico não é gravado no modo report |
+| Consultas: "Carregar Slow Queries" | `frontend/src/pages/Profiler.jsx:97` -> `load` (34) | `GET /api/cluster/{project}/{cluster}/slow` | `backend/api/rotas_cluster.py:64` `slow_queries` | `AtlasClient.get_slow_queries` (`atlas_client.py:561`) | Atlas Admin API `performanceAdvisor/slowQueryLogs` |
+| Consultas: "plano" / explain de uma query | `Profiler.jsx:156,187` -> `runExplain` (70) | `POST /api/explain` | `backend/api/consultas.py:137` `explain_query` | `explain` direto (`backend/api/consultas.py:158`) | `command("explain", {find..., maxTimeMS})` no cluster observado, via `_mongo` (`backend/api/rotas_status.py:64`) |
+| Saúde: "Calcular Health Score" | `frontend/src/pages/Health.jsx:27` (`getHealth` em 18) | `GET /api/cluster/{project}/{cluster}/health` | `backend/api/rotas_cluster.py:98` `health` | usa `get_primary`, `get_suggested_indexes`, `get_slow_queries`, `get_measurements` | Atlas Admin API (métricas, Advisor, slow log) |
+| Escala: abrir a página (recomendação e métricas ao vivo) | `frontend/src/pages/Scale.jsx:31,38` | `GET .../live`, `GET .../scaling` | `backend/api/rotas_cluster.py:267` `live_metrics`; `backend/api/rotas_cluster.py:247` `scaling` | `get_cluster_processes`, `get_measurements`; `AtlasClient.recommend_scaling` (`atlas_client.py:459`), `estimate_cost` (590) | Atlas Admin API |
+| Escala: "Executar Scaling" -> "Confirmar" | `Scale.jsx:166,168` -> `scaleCluster` (70) | `POST /api/cluster/{project}/{cluster}/scale` | `backend/api/rotas_cluster.py:288` `scale` | `AtlasClient.scale_cluster` (`atlas_client.py:204`) | Atlas Admin API (PATCH no cluster); muda o tier de verdade |
+| FinOps: "Atualizar métricas" | `frontend/src/pages/FinOps.jsx:81` -> `load` (28) | `GET /api/finops` | `backend/api/rotas_cluster.py:195` `finops` -> `_finops_sync` (518) | `estimate_cost`, `cluster_insights`, `_tier_down` | Atlas Admin API |
 | FinOps: "Analisar com MCP + LLM" | `FinOps.jsx:108` -> `analyze` (40), `streamAssistant` | `POST /api/assistant` (stream NDJSON) | `assistant_api.py:66` `assistant` | `assistant_runtime.py::run_assistant` (85) | ver Assistente |
 | Assistente: enviar mensagem (ENTER, sugestões) | `frontend/src/pages/Chat.jsx:104` `send` (form em 206; sugestões em 200); `streamAssistant` em `api.js:97` | `POST /api/assistant` (NDJSON) | `backend/assistant_api.py:66` `assistant`; grava a pergunta em `save_user` (49) | `assistant_runtime.py::run_assistant` (85) -> `_produce` (32) abre MCP por stdio -> `assistant_graph.py::run_loop` (190): `n_call_model` (49) <-> `n_call_tools` (108) | `chat_memory.new_conversation` (`chat_memory.py:117`) e `add_message` (121) na coleção `chat_history`; checkpoints do LangGraph (`assistant_graph.py:170`); ferramentas MCP leem o cluster observado (tabela abaixo) |
 | Assistente: aprovar / cancelar um cartão de operação | `Chat.jsx:64,65` -> `decide` (138) | `POST /api/assistant/actions/{id}` | `assistant_api.py:124` `decide` | `assistant_actions.py::ActionStore.claim` (67) / `finish` (80); `assistant_tools.py::ClusterTools.execute` (289) | SQLite local para o estado; escrita real no cluster observado (insert/update/delete, índices, coleções, search indexes, `collMod`) ou `scale_cluster` na Atlas API |
 | Assistente: lista de operações da sessão | `Chat.jsx:92,100` | `POST /api/assistant/actions/list` | `assistant_api.py:119` `actions` | `ActionStore.recent` (84) | SQLite local |
 | Assistente: ferramentas disponíveis | `Chat.jsx:84` | `GET /api/assistant/capabilities` | `assistant_api.py:43` `capabilities` | `TOOLS` em `assistant_tools.py:17` | nenhum |
-| Assistente: histórico, abrir conversa, "Nova conversa", "Apagar conversa" | `Chat.jsx:93` (`listConversations`), `153` `openConversation`, `196`, `165` `removeConversation` | `GET /api/chat/conversations?q=`, `GET /api/chat/conversations/{id}`, `DELETE ...` | `api.py:922`, `936`, `952` | `chat_memory.py::list_conversations` (160), `search_conversations` (186), `load_messages` (149), `delete_conversation` (201) | `chat_history`: `aggregate`, `find` + `$text`, `find_one`, `delete_one` |
+| Assistente: histórico, abrir conversa, "Nova conversa", "Apagar conversa" | `Chat.jsx:93` (`listConversations`), `153` `openConversation`, `196`, `165` `removeConversation` | `GET /api/chat/conversations?q=`, `GET /api/chat/conversations/{id}`, `DELETE ...` | `backend/api/assistente.py:163`, `177`, `193` | `chat_memory.py::list_conversations` (160), `search_conversations` (186), `load_messages` (149), `delete_conversation` (201) | `chat_history`: `aggregate`, `find` + `$text`, `find_one`, `delete_one` |
 | Assistente: "Interromper" | `Chat.jsx:209` | cancela o fetch (abort) | `assistant_api.py` encerra o stream | — | — |
-| Chat legado e análise em texto simples | não usados pelas páginas atuais (há `streamChat`/`streamAnalyze` em `api.js:66,69`) | `POST /api/chat`; `POST /api/analyze` | `api.py:886` `chat`; `api.py:807` | ambos chamam `_mcp_text_response` (`api.py:786`), o mesmo runtime MCP | idem Assistente |
-| Saúde e métricas da própria Torre | — | `GET /api/health`, `/health/live`, `/api/metrics`, `/metrics` | `api.py:231,254,220,226` | `observability.metrics` | — |
+| Chat legado e análise em texto simples | não usados pelas páginas atuais (há `streamChat`/`streamAnalyze` em `api.js:66,69`) | `POST /api/chat`; `POST /api/analyze` | `backend/api/assistente.py:127` `chat`; `backend/api/assistente.py:27` | ambos chamam `_mcp_text_response` (`backend/api/assistente.py:27`), o mesmo runtime MCP | idem Assistente |
+| Saúde e métricas da própria Torre | — | `GET /api/health`, `/health/live`, `/api/metrics`, `/metrics` | `backend/api/rotas_status.py:33,56,22,28` | `observability.metrics` | — |
 
 **Ferramentas do assistente (MCP, `backend/torre_mcp_server.py`)**: o servidor expõe só as ferramentas de leitura (`list_tools` em `torre_mcp_server.py:35`, todas marcadas `readOnlyHint`); `call_tool` (42) chama `ClusterTools.call` (`assistant_tools.py:166`). Ferramentas de escrita (`write=True`) só preparam um cartão (`prepare`, `assistant_tools.py:254`, via `assistant_graph.py:136` `store.create`); a execução só acontece pelo botão "aprovar".
 
@@ -86,7 +93,7 @@ Detalhes: [docs/briefing/queries.md](briefing/queries.md). Há dois "bancos" dif
 | Buscar conversas | `chat_memory.py::search_conversations` (192) | `find` com `$text` e `textScore` | `chat_history` |
 | Apagar conversa | `chat_memory.py::delete_conversation` (203) | `delete_one` | `chat_history` |
 | Checkpoint do loop do assistente | `backend/assistant_graph.py::_build_graph` (158; `MongoDBSaver` em 170); sem `MONGODB_URI` usa `MemorySaver` | escrita do LangGraph | `langgraph_checkpoints`, `langgraph_checkpoint_writes` |
-| Explain da UI (aba Consultas) | `backend/api.py::explain_query` (733) | comando `explain` de `find` (filtro, sort e limit capturados), `maxTimeMS`; devolve o comando enviado | cluster observado |
+| Explain da UI (aba Consultas) | `backend/api/consultas.py::explain_query` (733) | comando `explain` de `find` (filtro, sort e limit capturados), `maxTimeMS`; devolve o comando enviado | cluster observado |
 | Criar índice pela UI (aba Índices) | `backend/atlas_client.py::create_index_direct` (640) | `create_index` | cluster observado |
 | Assistente: listar bancos, coleções | `assistant_tools.py::ClusterTools.read` (214, 216) | `list_database_names`, `list_collection_names` | cluster observado |
 | Assistente: amostrar campos (schema) | `ClusterTools.read` (222) | `find({}).limit(25)` | cluster observado |
@@ -121,13 +128,13 @@ Atlas Admin API (HTTP, não é MongoDB): todas em `backend/atlas_client.py` (`_g
 ## 5. "Quero mexer em..." (atalhos)
 
 - Texto/rótulo de uma aba ou botão -> o arquivo da página em `frontend/src/pages/` (ex.: `PerformanceAdvisor.jsx:52`); nomes do menu em `frontend/src/App.jsx:18`.
-- Adicionar uma rota -> `backend/api.py` (padrão `@app.get/post`) e a função em `frontend/src/api.js`.
+- Adicionar uma rota -> submódulo da área em `backend/api/` (padrão `@app.get/post`; a ordem dos imports no `__init__` é a ordem das rotas) e a função em `frontend/src/api.js`.
 - Prompt do assistente -> `SYSTEM` em `backend/assistant_runtime.py:16`; perguntas iniciais do chat -> `STARTERS` em `frontend/src/pages/Chat.jsx`.
 - Adicionar ou ajustar uma ferramenta do assistente -> `backend/assistant_tools.py` (`tool(...)` em 24-52, execução em `ClusterTools.read` 172 / `prepare` 254 / `execute` 289).
 - Regras do que o assistente pode consultar (limites, `$out`, `$regex`) -> `validate_pipeline` (102) e `ClusterTools.validate` (122) em `assistant_tools.py`.
 - Mudar o que exige aprovação -> campo `write` em `tool(...)` e `assistant_actions.py`.
 - Regra de recomendação de escala -> `AtlasClient.recommend_scaling` em `backend/atlas_client.py:459`.
-- Regra de FinOps (quando sugere descer de tier) -> `backend/api.py::_finops_sync` (518) e `backend/cluster_insights.py`.
+- Regra de FinOps (quando sugere descer de tier) -> `backend/api/rotas_cluster.py::_finops_sync` (518) e `backend/cluster_insights.py`.
 - Índices ou retenção do histórico -> `backend/chat_memory.py::init_db` (64), `CHAT_RETENTION_DAYS`.
 - Modelo do LLM -> `CLAUDE_MODEL` ou `DEFAULT_MODEL` em `backend/llm_gateway.py:18`.
 - Mudar porta -> `API_PORT`/`WEB_PORT` em `run_react.sh` (linhas 23-24) e `frontend/vite.config.js`.
@@ -136,7 +143,7 @@ Atlas Admin API (HTTP, não é MongoDB): todas em `backend/atlas_client.py` (`_g
 ## 6. Testes
 
 - Python (offline, Atlas/Grove/MCP/Langfuse falsos): `venv/bin/python -m unittest discover -s tests -v` (comando do README).
-- `tests/test_api_guards.py` — validações de namespace, chaves e filtros de `api.py`.
+- `tests/test_api_guards.py` — validações de namespace, chaves e filtros de `backend/api/consultas.py`.
 - `tests/test_assistant.py` — ferramentas, validação e cartões de aprovação do assistente.
 - `tests/test_assistant_graph.py` — loop de ferramentas (`assistant_graph.py`).
 - `tests/test_atlas_client.py` — `recommend_scaling` (função pura).

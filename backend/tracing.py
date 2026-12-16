@@ -88,7 +88,7 @@ _client = None  # None = not built yet (or degraded, see _retry_at); False = dis
 
 
 def _configured() -> bool:
-    """Read at call time: api.py runs load_dotenv() after some backend modules are imported."""
+    """Read at call time: backend.api (nucleo) runs load_dotenv() after some backend modules are imported."""
     return bool(os.getenv("LANGFUSE_PUBLIC_KEY") and os.getenv("LANGFUSE_SECRET_KEY"))
 
 # While Langfuse is unavailable, turns run without a trace and the probe is retried silently

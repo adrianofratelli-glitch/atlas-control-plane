@@ -51,8 +51,8 @@ class ExplainEndpointTests(unittest.TestCase):
         self.mc = MagicMock()
         self.mc.__getitem__.return_value.command.return_value = NESTED
         self.patches = [patch.dict(os.environ, {"MONGODB_URI": "mongodb://x"}),
-                        patch("backend.api._assert_uri_targets"),
-                        patch("backend.api._mongo", return_value=self.mc)]
+                        patch("backend.api.consultas._assert_uri_targets"),
+                        patch("backend.api.rotas_status._mongo", return_value=self.mc)]
         for p in self.patches:
             p.start()
 

@@ -1,5 +1,5 @@
 """Unit tests for chat_memory's conversation_id validation — an invalid id
-must raise ValueError (mapped to HTTP 400 in api.py), not bson.errors.InvalidId
+must raise ValueError (mapped to HTTP 400 in backend.api), not bson.errors.InvalidId
 bubbling up as an unhandled 500."""
 
 import os

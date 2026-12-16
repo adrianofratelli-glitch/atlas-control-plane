@@ -25,7 +25,7 @@ class ToolTests(unittest.TestCase):
 
     def test_all_advisor_indexes_are_retrievable(self):
         indexes = [{'index': [{'field'+str(i): 1}]} for i in range(107)]
-        with patch('backend.api.get_client') as get:
+        with patch('backend.api.nucleo.get_client') as get:
             get.return_value.get_primary.return_value = 'primary'
             get.return_value.get_suggested_indexes.return_value = {'suggestedIndexes': indexes}
             rows, offset = [], 0
@@ -38,7 +38,7 @@ class ToolTests(unittest.TestCase):
             self.assertEqual(get.return_value.get_suggested_indexes.call_count, 6)
 
     def test_advisor_errors_are_not_empty_recommendations(self):
-        with patch('backend.api.get_client') as get:
+        with patch('backend.api.nucleo.get_client') as get:
             get.return_value.get_primary.return_value = 'primary'
             for data in [{'error': 'forbidden'}, {}]:
                 get.return_value.get_suggested_indexes.return_value = data
@@ -86,7 +86,7 @@ class ToolTests(unittest.TestCase):
         coll.delete_many.assert_not_called()
 
     def test_identity_is_checked_again_at_execution(self):
-        with patch('backend.api._assert_uri_targets', side_effect=api.HTTPException(409, 'other cluster')), patch.dict('os.environ', {'MONGODB_URI': 'configured'}), patch('backend.api._mongo') as mongo:
+        with patch('backend.api.consultas._assert_uri_targets', side_effect=api.HTTPException(409, 'other cluster')), patch.dict('os.environ', {'MONGODB_URI': 'configured'}), patch('backend.api.rotas_status._mongo') as mongo:
             with self.assertRaises(api.HTTPException): self.tools.execute('mongo_drop_collection', {'namespace': 'demo.orders'})
             mongo.assert_not_called()
 
@@ -133,7 +133,7 @@ class ApprovalTests(unittest.TestCase):
 
     def test_api_rejects_modified_arguments_and_does_not_replay(self):
         body = {'session_id': 's'*32, 'project_id': 'p', 'cluster_name': 'c', 'decision': 'approve'}
-        with patch.object(assistant_api, 'store', self.store), patch.object(api, '_API_AUTH_TOKEN', ''), patch('backend.assistant_api.ClusterTools.execute', return_value={'deleted_count': 1}) as execute:
+        with patch.object(assistant_api, 'store', self.store), patch.object(api.app_http, '_API_AUTH_TOKEN', ''), patch('backend.assistant_api.ClusterTools.execute', return_value={'deleted_count': 1}) as execute:
             client = TestClient(api.app)
             url = '/api/assistant/actions/' + self.action['id']
             self.assertEqual(client.post(url, json={**body, 'arguments': {}}).status_code, 422)
@@ -149,7 +149,7 @@ class ApprovalTests(unittest.TestCase):
             execute.assert_called_once()
 
     def test_auth_covers_assistant_and_actions(self):
-        with patch.object(api, '_API_AUTH_TOKEN', 'secret'):
+        with patch.object(api.app_http, '_API_AUTH_TOKEN', 'secret'):
             client = TestClient(api.app)
             self.assertEqual(client.get('/api/assistant/capabilities').status_code, 401)
             self.assertEqual(client.post('/api/assistant/actions/list', json={}).status_code, 401)

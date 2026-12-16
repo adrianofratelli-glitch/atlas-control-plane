@@ -48,7 +48,7 @@ class AtlasClientConcurrencyTests(unittest.TestCase):
         def acquire(_):
             barrier.wait(timeout=5)
             return api.get_client()
-        with patch.object(api, '_client_singleton', None), patch.object(api, '_client_singleton_key', None), patch.dict(os.environ, {'ATLAS_PUBLIC_KEY':'test', 'ATLAS_PRIVATE_KEY':'test', 'ATLAS_ORG_ID':'test'}), patch.object(api, 'AtlasClient', side_effect=construct) as constructor:
+        with patch.object(api.nucleo, '_client_singleton', None), patch.object(api.nucleo, '_client_singleton_key', None), patch.dict(os.environ, {'ATLAS_PUBLIC_KEY':'test', 'ATLAS_PRIVATE_KEY':'test', 'ATLAS_ORG_ID':'test'}), patch.object(api.nucleo, 'AtlasClient', side_effect=construct) as constructor:
             with ThreadPoolExecutor(max_workers=8) as executor:
                 handles = list(executor.map(acquire, range(8)))
             self.assertEqual(constructor.call_count, 1)

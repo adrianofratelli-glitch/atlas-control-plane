@@ -355,7 +355,7 @@ class ToolAbuseTests(unittest.IsolatedAsyncioTestCase):
     def test_mongo_databases_hides_internal_state(self):
         mc = MagicMock()
         mc.list_database_names.return_value = ["admin", "banco_inter", "torre", "local"]
-        with patch.object(self.tools, "mongo", return_value=mc), patch("backend.api._assert_uri_targets"):
+        with patch.object(self.tools, "mongo", return_value=mc), patch("backend.api.consultas._assert_uri_targets"):
             self.assertEqual(self.tools.call("mongo_databases", {})["items"], ["banco_inter"])
 
     def test_js_and_regex_operators_are_blocked_in_data_tools(self):
@@ -373,7 +373,7 @@ class ToolAbuseTests(unittest.IsolatedAsyncioTestCase):
         client = MagicMock()
         client.get_cluster.return_value = {"name": "c", "stateName": "IDLE", "connectionStrings": {"standardSrv": PII["uri"]},
                                            "mongoURI": PII["uri"]}
-        with patch("backend.api.get_client", return_value=client):
+        with patch("backend.api.nucleo.get_client", return_value=client):
             out = json.dumps(self.tools.call("atlas_cluster", {}))
         self.assertNotIn("mongodb", out)
 
@@ -486,8 +486,8 @@ class HostileEndpointTests(unittest.TestCase):
     def test_explain_errors_are_sanitized_and_bounded(self):
         mc = MagicMock()
         mc.__getitem__.return_value.command.side_effect = Exception("connection to h-1.internal:27017 refused")
-        with patch.dict(os.environ, {"MONGODB_URI": "mongodb://x"}), patch("backend.api._assert_uri_targets"), \
-                patch("backend.api._mongo", return_value=mc):
+        with patch.dict(os.environ, {"MONGODB_URI": "mongodb://x"}), patch("backend.api.consultas._assert_uri_targets"), \
+                patch("backend.api.rotas_status._mongo", return_value=mc):
             r = self.client.post("/api/explain", json={"namespace": "banco_inter.fatura", "filter": {"a": 1},
                                                        "project_id": "abc123", "cluster_name": "c1"})
         self.assertEqual(r.status_code, 502)
@@ -495,7 +495,7 @@ class HostileEndpointTests(unittest.TestCase):
         self.assertEqual(mc.__getitem__.return_value.command.call_args.args[1]["maxTimeMS"], 10000)
 
     def test_explain_rejects_js_operators_and_injected_ids(self):
-        with patch.dict(os.environ, {"MONGODB_URI": "mongodb://x"}), patch("backend.api._assert_uri_targets"):
+        with patch.dict(os.environ, {"MONGODB_URI": "mongodb://x"}), patch("backend.api.consultas._assert_uri_targets"):
             r = self.client.post("/api/explain", json={"namespace": "banco_inter.fatura", "filter": {"$where": "1"},
                                                        "project_id": "abc123", "cluster_name": "c1"})
             self.assertEqual(r.status_code, 400)

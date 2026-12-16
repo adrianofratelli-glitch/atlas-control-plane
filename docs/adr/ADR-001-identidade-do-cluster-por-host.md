@@ -1,7 +1,7 @@
 # ADR-001 — Identidade do cluster pelo host, não pelo hash do projeto
 
 - Status: aceito (2026-11-12)
-- Contexto do código: `backend/cluster_identity.py`, `backend/api.py` (`_assert_uri_targets`, `_uri_targets`)
+- Contexto do código: `backend/cluster_identity.py`, `backend/api/consultas.py` (`_assert_uri_targets`, `_uri_targets`)
 
 ## Contexto
 

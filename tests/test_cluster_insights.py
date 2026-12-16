@@ -86,7 +86,7 @@ class StreamAndBillingTests(unittest.TestCase):
         from backend import api
         from unittest.mock import MagicMock
         client = MagicMock(org_id='')
-        with patch.object(api, 'get_client', return_value=client):
+        with patch.object(api.nucleo, 'get_client', return_value=client):
             self.assertIsNone(api.invoice()['amount_usd'])
         client.get_pending_invoice.assert_not_called()
 
