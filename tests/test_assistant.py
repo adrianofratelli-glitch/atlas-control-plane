@@ -141,6 +141,31 @@ class ApprovalTests(unittest.TestCase):
             self.assertEqual(client.post(url, json=body).json()['state'], 'completed')
             execute.assert_called_once()
 
+    def test_scale_page_needs_a_single_use_approval(self):
+        body = {'session_id': 's'*32, 'project_id': 'p', 'cluster_name': 'c'}
+        atlas = MagicMock()
+        atlas.get_cluster.return_value = {'stateName': 'IDLE'}
+        atlas.estimate_cost.return_value = {}
+        atlas.scale_cluster.return_value = {'stateName': 'UPDATING'}
+        with patch('backend.assistant_actions.store', self.store), patch.object(assistant_api, 'store', self.store), \
+             patch.object(api.app_http, '_API_AUTH_TOKEN', ''), patch.object(api.nucleo, 'get_client', return_value=atlas):
+            client = TestClient(api.app)
+            self.assertIn(client.post('/api/cluster/p/c/scale', json={'new_tier': 'M30'}).status_code, (404, 405))
+            url = '/api/cluster/p/c/scale/prepare'
+            self.assertEqual(client.post(url, json={'new_tier': 'M1', 'session_id': 's'*32}).status_code, 422)
+            self.assertEqual(client.post(url, json={'new_tier': 'M31', 'session_id': 's'*32}).status_code, 400)
+            action = client.post(url, json={'new_tier': 'M30', 'session_id': 's'*32}).json()
+            self.assertEqual((action['state'], action['arguments']), ('pending', {'tier': 'M30'}))
+            atlas.scale_cluster.assert_not_called()
+            decide = '/api/assistant/actions/' + action['id']
+            other = client.post(decide, json={**body, 'cluster_name': 'outro', 'decision': 'approve'})
+            self.assertEqual(other.status_code, 404)
+            for _ in range(2):
+                self.assertEqual(client.post(decide, json={**body, 'decision': 'approve'}).json()['state'], 'completed')
+            atlas.scale_cluster.assert_called_once_with('p', 'c', 'M30')
+            atlas.get_cluster.return_value = {'stateName': 'UPDATING'}
+            self.assertEqual(client.post(url, json={'new_tier': 'M30', 'session_id': 's'*32}).status_code, 409)
+
     def test_unknown_write_result_is_not_retried(self):
         body = assistant_api.DecisionBody(session_id='s'*32, project_id='p', cluster_name='c', decision='approve')
         with patch.object(assistant_api, 'store', self.store), patch('backend.assistant_api.ClusterTools.execute', side_effect=TimeoutError) as execute:

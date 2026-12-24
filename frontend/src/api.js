@@ -22,7 +22,7 @@ export const getSeries      = (pid, name) => http.get(`${c(pid, name)}/series`).
 export const getHealth      = (pid, name) => http.get(`${c(pid, name)}/health`).then(r => r.data)
 export const getLiveMetrics = (pid, name, tier) => http.get(`${c(pid, name)}/live`, { params: { tier } }).then(r => r.data)
 export const getScaling     = (pid, name, tier) => http.get(`${c(pid, name)}/scaling`, { params: { tier } }).then(r => r.data)
-export const scaleCluster   = (pid, name, newTier) => http.post(`${c(pid, name)}/scale`, { new_tier: newTier }).then(r => r.data)
+export const prepareScale   = (pid, name, newTier, session) => http.post(`${c(pid, name)}/scale/prepare`, { new_tier: newTier, session_id: session }).then(r => r.data)
 export const createIndex    = (namespace, indexKeys, project_id, cluster_name) => http.post('/index', { namespace, index_keys: indexKeys, project_id, cluster_name }).then(r => r.data)
 export const getFinops      = () => http.get('/finops').then(r => r.data)
 export const explainQuery   = (namespace, filter, project_id, cluster_name, { sort = null, limit = null } = {}) => http.post('/explain', { namespace, filter, project_id, cluster_name, ...(sort ? { sort } : {}), ...(limit ? { limit } : {}) }).then(r => r.data)

@@ -104,25 +104,6 @@ def _ensure_chat_db(uri: str):
 # Atlas snapshot cache for /api/chat: 4 Atlas calls per chat turn is pure
 # latency, and a stable snapshot lets the dynamic system block hit Anthropic's
 # prompt cache across turns. Keyed per cluster, short TTL keeps data fresh.
-_CHAT_SNAPSHOT_TTL = 150.0   # seconds (~2.5 min)
-_chat_snapshots: dict = {}   # (project_id, cluster_name) -> (expires, (full_c, pa, sq, meas))
-
-
-def _chat_cluster_snapshot(client: AtlasClient, project_id: str, cluster_name: str) -> tuple:
-    key = (project_id, cluster_name)
-    hit = _chat_snapshots.get(key)
-    if hit and hit[0] > time.monotonic():
-        return hit[1]
-    pid = client.get_primary(project_id, cluster_name)
-    full_c = client.get_cluster(project_id, cluster_name)
-    pa = client.get_suggested_indexes(project_id, pid) if pid else {}
-    sq = client.get_slow_queries(project_id, pid) if pid else {}
-    meas = client.get_measurements(project_id, pid) if pid else {}
-    snapshot = (full_c, pa, sq, meas)
-    _chat_snapshots[key] = (time.monotonic() + _CHAT_SNAPSHOT_TTL, snapshot)
-    return snapshot
-
-
 @app_http.app.post("/api/chat")
 async def chat(body: ChatBody):
     messages = [message.model_dump() for message in body.messages]

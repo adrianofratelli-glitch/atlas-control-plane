@@ -152,9 +152,6 @@ class AtlasClient:
         return r.json()
 
     # ── Org / Projects ────────────────────────────────────────────────────
-    def get_org(self):
-        return self._get(f"/orgs/{self.org_id}")
-
     def get_projects(self):
         key = self.project_id or "_org"
         cached = self._cache_get(self._projects_cache, key)

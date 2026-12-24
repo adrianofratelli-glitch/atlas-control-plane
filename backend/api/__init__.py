@@ -25,12 +25,12 @@ from . import assistente  # noqa: F401
 # Nome de topo -> submódulo dono. Leitura de `api.X` resolve no dono (sempre o valor atual);
 # troca (monkeypatch) tem de ser feita no dono, senão não vale para quem chama.
 _DONO = {
-    **dict.fromkeys(('CLUSTER_NAME_PATTERN', 'PROJECT_ID_PATTERN', 'REGION_NAMES', 'USD_BRL', '_CLUSTER_NAME_RE', '_PROJECT_ID_RE', '_atlas_client_lock', '_client_credentials_key', '_client_singleton', '_client_singleton_key', '_cpu_24h_stats', '_uri_is_configured', '_uri_targets', '_validate_atlas_path_params', 'get_client', 'pretty_region'), 'nucleo'),
+    **dict.fromkeys(('CLUSTER_NAME_PATTERN', 'PROJECT_ID_PATTERN', 'REGION_NAMES', 'USD_BRL', '_CLUSTER_NAME_RE', '_PROJECT_ID_RE', '_atlas_client_lock', '_client_credentials_key', '_client_singleton', '_client_singleton_key', '_uri_is_configured', '_uri_targets', '_validate_atlas_path_params', 'get_client', 'pretty_region'), 'nucleo'),
     **dict.fromkeys(('_API_AUTH_TOKEN', '_atlas_unavailable', '_lifespan', '_request_observability', '_require_api_token', 'app'), 'app_http'),
     **dict.fromkeys(('_list_clusters_sync', '_mongo', '_mongo_clients', '_mongo_clients_lock', '_scope_rows', 'api_health', 'api_liveness', 'api_metrics', 'config', 'list_clusters', 'prometheus_metrics'), 'rotas_status'),
-    **dict.fromkeys(('SLOW_LOG_DEFAULT_LINES', 'SLOW_LOG_MAX_LINES', 'ScaleBody', '_finops_sync', '_no_grade', '_primary_or_404', 'alerts', 'finops', 'health', 'invoice', 'live_metrics', 'measurements', 'perf_advisor', 'scale', 'scaling', 'series', 'slow_queries'), 'rotas_cluster'),
+    **dict.fromkeys(('SLOW_LOG_DEFAULT_LINES', 'SLOW_LOG_MAX_LINES', 'ScaleBody', '_finops_sync', '_no_grade', '_primary_or_404', 'alerts', 'finops', 'health', 'invoice', 'live_metrics', 'measurements', 'perf_advisor', 'scale_prepare', 'scaling', 'series', 'slow_queries'), 'rotas_cluster'),
     **dict.fromkeys(('ExplainBody', 'IndexBody', '_INDEX_DIRECTIONS', '_INDEX_FIELD_RE', '_NAMESPACE_RE', '_PROTECTED_DATABASES', '_UNSAFE_FILTER_OPERATORS', '_assert_filter_is_safe', '_assert_index_keys_are_safe', '_assert_namespace_is_safe', '_assert_uri_targets', '_plan_stages', 'cost', 'create_index', 'explain_query', 'summarize_explain'), 'consultas'),
-    **dict.fromkeys(('AnalyzeBody', 'ChatBody', 'ChatMessage', 'ReportBody', '_CHAT_SNAPSHOT_TTL', '_MONGO_DOWN', '_OUT_OF_SCOPE_PATTERNS', '_chat_cluster_snapshot', '_chat_db_ready', '_chat_snapshots', '_ensure_chat_db', '_is_obviously_out_of_scope', '_mcp_text_response', '_mongo_or_400', '_scope_redirect', '_with_ai_recovery', 'analyze', 'chat', 'conversation_messages', 'conversations', 'delete_conversation_ep', 'report'), 'assistente'),
+    **dict.fromkeys(('AnalyzeBody', 'ChatBody', 'ChatMessage', 'ReportBody', '_MONGO_DOWN', '_OUT_OF_SCOPE_PATTERNS', '_chat_db_ready', '_ensure_chat_db', '_is_obviously_out_of_scope', '_mcp_text_response', '_mongo_or_400', '_scope_redirect', '_with_ai_recovery', 'analyze', 'chat', 'conversation_messages', 'conversations', 'delete_conversation_ep', 'report'), 'assistente'),
 }
 
 # Nome importado -> submódulos que o usam. Leitura no pacote devolve o do primeiro; troca no pacote

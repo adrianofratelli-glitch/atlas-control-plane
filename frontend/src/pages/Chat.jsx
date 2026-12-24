@@ -5,6 +5,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Leaf, AtlasCapability } from '../components.jsx'
 import { streamAssistant, getAssistantCapabilities, getAssistantActions, decideAssistantAction, listConversations, getConversation, deleteConversation } from '../api.js'
+import { sessionId } from '../session.js'
 import { clusterKey } from './_picker.jsx'
 import { useClusterSelection } from '../cluster-context.jsx'
 
@@ -15,16 +16,6 @@ const STARTERS = [
   ['Fazer uma alteração', 'Quero atualizar alguns documentos. Me ajude a escolher a coleção e definir quais registros e campos alterar.'],
 ]
 const STATE = { pending: 'Aguardando aprovação', executing: 'Execução iniciada — confira o resultado', completed: 'Resultado recebido', cancelled: 'Cancelada', expired: 'Expirada', unknown: 'Resultado não confirmado' }
-
-function sessionId() {
-  try {
-    const previous = sessionStorage.getItem('torre.assistantSession')
-    if (previous) return previous
-    const value = crypto.randomUUID().replaceAll('-', '')
-    sessionStorage.setItem('torre.assistantSession', value)
-    return value
-  } catch { return crypto.randomUUID().replaceAll('-', '') }
-}
 
 const Bubble = memo(function Bubble({ message }) {
   return <article className={'bubble ' + message.role}>

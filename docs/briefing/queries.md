@@ -52,22 +52,22 @@ Coberto por teste (`tests/`).
 
 ## 2. Ação direta no cluster observado — criação de índice via UI (Índices → Otimização)
 
-### 2.1 `create_index_direct` — `backend/atlas_client.py:600-665`
+### 2.1 `create_index_direct` — `backend/atlas_client.py:597-662`
 
 Único ponto de escrita **direta via pymongo** fora do assistente operacional.
 Chamado por `POST /api/index` (`backend/api/consultas.py:169-176`), que já validou namespace e
 chaves antes de chegar aqui.
 
 ```python
-name = mc[db_name][coll_name].create_index(keys)   # backend/atlas_client.py:640
+name = mc[db_name][coll_name].create_index(keys)   # backend/atlas_client.py:637
 ```
 
 - `keys` vem da lista `index_keys` do corpo da requisição, convertida
   campo→direção (`1`/`-1`/`"hashed"`/`"2dsphere"`/`"text"`).
-- Faz `collStats` antes de criar (`backend/atlas_client.py:625-637`) para avisar se a
+- Faz `collStats` antes de criar (`backend/atlas_client.py:622-634`) para avisar se a
   coleção tem mais de 100 mil documentos — build pode demorar.
 - Retry único em `OperationFailure` código `11602` (eleição de primário em
-  andamento) com espera de 3s (`backend/atlas_client.py:647-650`).
+  andamento) com espera de 3s (`backend/atlas_client.py:644-647`).
 - Por que existe: fecha o loop do Performance Advisor — a tela mostra a
   sugestão, o operador aprova o namespace/chaves na UI, e o índice é criado no
   cluster real, sem precisar abrir um shell.
@@ -194,22 +194,21 @@ retry de rate-limit `_with_rate_limit_retry` (`backend/atlas_client.py:19-45`, h
 
 | Método | Endpoint | Linha | Cache TTL |
 |---|---|---|---|
-| `get_org` | `GET /orgs/{org_id}` | `backend/atlas_client.py:137-138` | — |
-| `get_projects` | `GET /groups/{id}` ou `GET /groups` (paginado por `links.rel=next`) | `backend/atlas_client.py:140-172` | 30s |
-| `get_clusters` | `GET /groups/{project_id}/clusters` | `backend/atlas_client.py:175-181` | 30s |
-| `get_cluster` | `GET /groups/{project_id}/clusters/{cluster_name}` | `backend/atlas_client.py:183-184` | — |
-| `scale_cluster` | `PATCH /groups/{project_id}/clusters/{cluster_name}` (troca `instanceSize` em todos os `regionConfigs`) | `backend/atlas_client.py:186-197` | — (**único ponto de escrita sobre a Admin API**) |
-| `get_processes` | `GET /groups/{project_id}/processes` | `backend/atlas_client.py:200-201` | — |
-| `get_primary` | resolve via `connectionStrings`/hash do cluster, cai para heurística de hostname | `backend/atlas_client.py:203-273` | 60s |
-| `_disk_metrics` | `GET /processes/{id}/disks` + `GET /disks/{part}/measurements` (IOPS, latência, `%` de espaço, janela 5min) | `backend/atlas_client.py:276-311` | — |
-| `get_measurements` | `GET /processes/{id}/measurements` (CPU normalizada, memória, conexões, opcounters, rede, query targeting — janela 5min) | `backend/atlas_client.py:314-403` | — |
-| `get_measurements_series` | idem, série de 24h (`period=P1D`, `granularity=PT1H` por padrão) | `backend/atlas_client.py:406-458` | — |
-| `get_suggested_indexes` | `GET /processes/{id}/performanceAdvisor/suggestedIndexes` | `backend/atlas_client.py:568-571` | — |
-| `get_slow_queries` | `GET /processes/{id}/performanceAdvisor/slowQueryLogs?nLogs=N` | `backend/atlas_client.py:561-568` | `/slow` pede `limit` linhas (padrão 1000, máx. 5000) e corta no servidor; o Health Score e o MCP seguem sem `nLogs` |
-| `get_open_alerts` | `GET /groups/{project_id}/alerts?status=OPEN` | `backend/atlas_client.py:579-586` | — |
-| `get_pending_invoice` | `GET /orgs/{org_id}/invoices/pending` | `backend/atlas_client.py:589-594` | — |
+| `get_projects` | `GET /groups/{id}` ou `GET /groups` (paginado por `links.rel=next`) | `backend/atlas_client.py:140-169` | 30s |
+| `get_clusters` | `GET /groups/{project_id}/clusters` | `backend/atlas_client.py:172-178` | 30s |
+| `get_cluster` | `GET /groups/{project_id}/clusters/{cluster_name}` | `backend/atlas_client.py:180-181` | — |
+| `scale_cluster` | `PATCH /groups/{project_id}/clusters/{cluster_name}` (troca `instanceSize` em todos os `regionConfigs`) | `backend/atlas_client.py:183-194` | — (**único ponto de escrita sobre a Admin API**) |
+| `get_processes` | `GET /groups/{project_id}/processes` | `backend/atlas_client.py:197-198` | — |
+| `get_primary` | resolve via `connectionStrings`/hash do cluster, cai para heurística de hostname | `backend/atlas_client.py:200-270` | 60s |
+| `_disk_metrics` | `GET /processes/{id}/disks` + `GET /disks/{part}/measurements` (IOPS, latência, `%` de espaço, janela 5min) | `backend/atlas_client.py:273-308` | — |
+| `get_measurements` | `GET /processes/{id}/measurements` (CPU normalizada, memória, conexões, opcounters, rede, query targeting — janela 5min) | `backend/atlas_client.py:311-400` | — |
+| `get_measurements_series` | idem, série de 24h (`period=P1D`, `granularity=PT1H` por padrão) | `backend/atlas_client.py:403-455` | — |
+| `get_suggested_indexes` | `GET /processes/{id}/performanceAdvisor/suggestedIndexes` | `backend/atlas_client.py:565-568` | — |
+| `get_slow_queries` | `GET /processes/{id}/performanceAdvisor/slowQueryLogs?nLogs=N` | `backend/atlas_client.py:558-565` | `/slow` pede `limit` linhas (padrão 1000, máx. 5000) e corta no servidor; o Health Score e o MCP seguem sem `nLogs` |
+| `get_open_alerts` | `GET /groups/{project_id}/alerts?status=OPEN` | `backend/atlas_client.py:576-583` | — |
+| `get_pending_invoice` | `GET /orgs/{org_id}/invoices/pending` | `backend/atlas_client.py:586-591` | — |
 
-### Heurística de recomendação de escala — `recommend_scaling` (`backend/atlas_client.py:470-565`)
+### Heurística de recomendação de escala — `recommend_scaling` (`backend/atlas_client.py:467-562`)
 
 Não é query MongoDB, mas é a lógica que consome os números acima e é
 determinística/testada — está detalhada em `architecture.md`.
@@ -279,11 +278,11 @@ em campo de escrita frequente, não só leitura.
   drop_search_index` + `atlas_scale`).
 - **Endpoints REST que tocam o cluster observado diretamente**: `/api/explain`
   e `/api/index` (`backend/api/consultas.py`), além de `create_index_direct`
-  (`backend/atlas_client.py:608`).
+  (`backend/atlas_client.py:605`).
 - **Chamadas de leitura à Atlas Admin API v2**: 13 métodos distintos em
   `backend/atlas_client.py`, com cache TTL em 3 delas (projetos, clusters, primário).
 - **Único ponto de escrita sobre a Admin API**: `scale_cluster`
-  (`backend/atlas_client.py:186`).
+  (`backend/atlas_client.py:183`).
 
 ## Insights e carga somente leitura — v3.1.0
 

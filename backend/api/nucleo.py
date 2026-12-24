@@ -48,20 +48,6 @@ def _uri_targets(cluster: dict) -> bool:
     return uri_targets_cluster(os.getenv("MONGODB_URI", ""), cluster)
 
 
-def _cpu_24h_stats(client: AtlasClient, project_id: str, process_id: str) -> Optional[dict]:
-    """avg/p95 of normalized CPU over the last 24h — scaling and efficiency
-    verdicts must not rely on a 5-min snapshot."""
-    series = client.get_measurements_series(project_id, process_id)
-    if "error" in series:
-        return None
-    vals = [v for v in series.get("cpu", []) if v is not None]
-    if not vals:
-        return None
-    ordered = sorted(vals)
-    return {"avg": round(sum(vals) / len(vals), 1),
-            "p95": round(ordered[int(0.95 * (len(ordered) - 1))], 1)}
-
-
 # ── Atlas client (singleton built from the environment) ───────────────────────
 # One AtlasClient (and its requests.Session, with the Digest Auth handshake
 # state) reused across every request in the process — rebuilding it per-request

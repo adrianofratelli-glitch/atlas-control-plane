@@ -6,7 +6,8 @@ import Banner from '@leafygreen-ui/banner'
 import Badge from '@leafygreen-ui/badge'
 import Card from '@leafygreen-ui/card'
 import { KpiGrid, Kpi, Section, Empty, AtlasCapability } from '../components.jsx'
-import { getScaling, getLiveMetrics, scaleCluster } from '../api.js'
+import { getScaling, getLiveMetrics, prepareScale, decideAssistantAction } from '../api.js'
+import { sessionId } from '../session.js'
 import { ClusterPicker } from './_picker.jsx'
 import { errMsg } from '../errors.js'
 
@@ -17,13 +18,15 @@ export default function Scale({ clusters, config }) {
   const [liveError, setLiveError] = useState('')
   const [newTier, setNewTier] = useState(sel?.tier)
   const [msg, setMsg] = useState(null)
-  const [confirm, setConfirm] = useState(false)
+  const [session] = useState(sessionId)
+  const [action, setAction] = useState(null)   // ação preparada no servidor, à espera da confirmação
+  const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
     if (!sel) return
     let cancelled = false, liveTimer, recTimer, livePending = false
-    setRec(null); setLive(null); setNewTier(sel.tier); setMsg(null); setConfirm(false); setLoading(true); setLiveError('')
+    setRec(null); setLive(null); setNewTier(sel.tier); setMsg(null); setAction(null); setLoading(true); setLiveError('')
     const pollLive = async () => {
       if (cancelled || document.hidden || livePending) return
       livePending = true
@@ -67,11 +70,19 @@ export default function Scale({ clusters, config }) {
   const curIdx = tiers.indexOf(sel.tier), newIdx = tiers.indexOf(newTier)
   const direction = newIdx > curIdx ? '⬆️ Scale UP' : newIdx < curIdx ? '⬇️ Scale DOWN' : ''
 
-  const doScale = async () => {
-    setConfirm(false)
-    try { const r = await scaleCluster(sel.project_id, sel.cluster_name, newTier); setMsg({ ok: true, t: `Scaling iniciado! Status: ${r.state}. O cluster entrará em UPDATING por alguns minutos.` }) }
-    catch (e) { setMsg({ ok: false, t: errMsg(e) }) }
+  const target = { session_id: session, project_id: sel.project_id, cluster_name: sel.cluster_name }
+  const run = async (fn) => {
+    if (busy) return
+    setBusy(true); setMsg(null)
+    try { await fn() } catch (e) { setAction(null); setMsg({ ok: false, t: errMsg(e) }) } finally { setBusy(false) }
   }
+  const prepare = () => run(async () => setAction(await prepareScale(sel.project_id, sel.cluster_name, newTier, session)))
+  const decide = (decision) => run(async () => {
+    const r = await decideAssistantAction(action.id, target, decision)
+    setAction(null)
+    if (r.state === 'completed') setMsg({ ok: true, t: `Scaling iniciado! Status: ${r.result.state}. O cluster entrará em UPDATING por alguns minutos.` })
+    else if (r.state !== 'cancelled') setMsg({ ok: false, t: r.result?.message || 'A confirmação expirou. Clique em Executar Scaling de novo.' })
+  })
 
   const recColor = rec?.severity === 'high' ? 'danger' : rec?.severity === 'med' ? 'warning' : 'success'
   return (
@@ -143,7 +154,7 @@ export default function Scale({ clusters, config }) {
         <div className="row" style={{ alignItems: 'flex-end', gap: 18 }}>
           <div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6 }}>Novo tier</div>
-            <select className="mono" value={newTier} onChange={e => { setNewTier(e.target.value); setConfirm(false); setMsg(null) }}
+            <select className="mono" value={newTier} disabled={busy} onChange={e => { setNewTier(e.target.value); setAction(null); setMsg(null) }}
               style={{ background: 'var(--bg-secondary)', color: 'var(--text-pri)', border: '1px solid var(--border-accent)', borderRadius: 6, padding: '9px 14px', fontSize: 15 }}>
               {tiers.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
@@ -165,18 +176,18 @@ export default function Scale({ clusters, config }) {
                 </div>
               </div>
               <div className="spacer" />
-              {!confirm
-                ? <Button variant="primary" onClick={() => setConfirm(true)}>🚀 Executar Scaling</Button>
+              {!action
+                ? <Button variant="primary" disabled={busy} onClick={prepare}>🚀 Executar Scaling</Button>
                 : <div className="row" style={{ gap: 8 }}>
-                    <Button variant="danger" onClick={doScale}>Confirmar {sel.tier} → {newTier}</Button>
-                    <Button variant="default" onClick={() => setConfirm(false)}>Cancelar</Button>
+                    <Button variant="danger" disabled={busy} onClick={() => decide('approve')}>Confirmar {sel.tier} → {action.arguments.tier}</Button>
+                    <Button variant="default" disabled={busy} onClick={() => decide('cancel')}>Cancelar</Button>
                   </div>}
             </>
           )}
         </div>
-        {confirm && (
+        {action && (
           <Banner variant="warning" style={{ marginTop: 12 }}>
-            ⚠️ Isso executa um <b>PATCH real</b> no cluster <b>{sel.cluster_name}</b> ({sel.tier} → {newTier}) via Admin API. Confirme para prosseguir.
+            ⚠️ Isso executa um <b>PATCH real</b> no cluster <b>{sel.cluster_name}</b> ({sel.tier} → {action.arguments.tier}) via Admin API. A confirmação vale uma vez, por 15 minutos. Confirme para prosseguir.
           </Banner>
         )}
         {newIdx < curIdx && newIdx >= 0 && (

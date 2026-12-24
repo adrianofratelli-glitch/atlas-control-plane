@@ -44,7 +44,7 @@ Bearer`.
 |---|---|---|
 | Frota | `getConfig`, `getClusters`, `getAlerts`, `getInvoice` | `/config`, `/clusters`, `/alerts`, `/invoice` |
 | Por cluster | `getPA`, `getSlow`, `getMeasurements`, `getSeries`, `getHealth` | `/cluster/{project_id}/{cluster_name}/{pa,slow,measurements,series,health}` |
-| Escala | `getLiveMetrics`, `getScaling`, `scaleCluster` | `GET .../live`, `GET .../scaling`, `POST .../scale` |
+| Escala | `getLiveMetrics`, `getScaling`, `prepareScale`, `decideAssistantAction` | `GET .../live`, `GET .../scaling`, `POST .../scale/prepare`, `POST /api/assistant/actions/{id}` |
 | Otimização | `explainQuery`, `createIndex` | `POST /explain`, `POST /index` |
 | FinOps | `getFinops`, `streamAssistant` | `/finops`, `/assistant` (`mode=report`) |
 | Histórico de chat | `listConversations`, `getConversation`, `deleteConversation` | `/chat/conversations...` |
@@ -115,8 +115,8 @@ Os botões de criar índice e explain só aparecem no cluster com `is_uri_target
 ### Scale — `docs/screenshots/03-scale.png`
 
 A tela mais sensível da PoV. Mostra a recomendação (`GET /scaling`; a UI manda `tier`, e sem ele a API usa o tier atual do cluster) e o botão
-de execução (`POST /scale`, único ponto de escrita direta do frontend sobre a
-Admin API — `scaleCluster` em `api.js:21`). **Regra de diagramação: o número
+de execução, em dois passos: "Executar Scaling" prepara a ação no servidor (`POST .../scale/prepare`) e
+"Confirmar" a aprova (`POST /api/assistant/actions/{id}`, uso único, 15 min, o mesmo mecanismo do assistente). **Regra de diagramação: o número
 da heurística e a justificativa do Claude ficam separados literalmente no
 layout**, nunca misturados num parágrafo — é o que sustenta a resposta pronta
 para "esse tier foi o modelo que chutou?" (ver `architecture.md`). A tela

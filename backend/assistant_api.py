@@ -131,9 +131,6 @@ def decide(action_id: str, body: DecisionBody):
         try:
             result = ClusterTools(row["project"], row["cluster"]).execute(payload["operation"], payload["arguments"], payload.get("frozen_ids"))
             store.finish(action_id, "completed", serializable(result))
-            # The legacy summary cache must not outlive an approved operation.
-            from backend import api
-            api._chat_snapshots.pop((row["project"], row["cluster"]), None)
         except Exception:
             # A write timeout may have taken effect. Never replay automatically.
             store.finish(action_id, "unknown", {"message": "Não foi possível confirmar o resultado. Pode ter ocorrido alteração parcial. Consulte os dados/estado antes de preparar outra ação; esta ação não será reenviada."})

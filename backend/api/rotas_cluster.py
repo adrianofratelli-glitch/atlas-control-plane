@@ -283,14 +283,20 @@ def live_metrics(project_id: str, cluster_name: str, tier: str):
 # ── Scale / Index (actions) ───────────────────────────────────────────────────
 class ScaleBody(BaseModel):
     new_tier: str = Field(..., min_length=3, max_length=16)
+    session_id: str = Field(..., min_length=32, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
 
-@app_http.app.post("/api/cluster/{project_id}/{cluster_name}/scale")
-def scale(project_id: str, cluster_name: str, body: ScaleBody):
+
+@app_http.app.post("/api/cluster/{project_id}/{cluster_name}/scale/prepare")
+def scale_prepare(project_id: str, cluster_name: str, body: ScaleBody):
+    """Só prepara. Quem altera o cluster é POST /api/assistant/actions/{id}, com esta ação aprovada uma única vez."""
+    from backend.assistant_actions import store
+    from backend.assistant_tools import ClusterTools
     if body.new_tier not in DEDICATED_TIERS + NVME_TIERS:
         raise HTTPException(status_code=400, detail=f"Tier inválido: {body.new_tier}")
-    client = nucleo.get_client()
     try:
-        result = client.scale_cluster(project_id, cluster_name, body.new_tier)
-        return {"ok": True, "state": result.get("stateName", "UPDATING")}
+        proposal = ClusterTools(project_id, cluster_name).call("atlas_scale", {"tier": body.new_tier})
+        return store.create(body.session_id, project_id, cluster_name, proposal)
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=502, detail=str(e))

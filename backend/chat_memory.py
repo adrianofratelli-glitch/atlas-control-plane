@@ -204,19 +204,3 @@ def delete_conversation(mongo_uri: str, conversation_id: str):
 
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
-def format_relative_time(dt) -> str:
-    """Convert a datetime to relative text (e.g. 'há 2h')."""
-    try:
-        if isinstance(dt, str):
-            dt = datetime.fromisoformat(dt)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        delta = datetime.now(timezone.utc) - dt
-        s     = int(delta.total_seconds())
-        if s < 60:     return "agora"
-        if s < 3600:   return f"há {s//60}min"
-        if s < 86400:  return f"há {s//3600}h"
-        if s < 604800: return f"há {s//86400}d"
-        return dt.strftime("%d/%m/%Y")
-    except Exception:
-        return "—"

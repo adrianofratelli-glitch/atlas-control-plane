@@ -82,7 +82,7 @@ React --fetch NDJSON--> /api/assistant (backend/assistant_api.py)
               --> escrita: só PREPARA (proposal), nunca executa
   --> aprovação do usuário no cartão --> POST /api/assistant/actions/{id}
       --> assistant_actions.store (SQLite) reivindica o token atomicamente
-      --> ClusterTools.execute(...) --> Atlas Admin API (scaleCluster) / pymongo (única vez que grava)
+      --> ClusterTools.execute(...) --> Atlas Admin API (scale_cluster) / pymongo (única vez que grava)
 ```
 
 Detalhado nó a nó em `agent-behavior.md`.
@@ -107,7 +107,7 @@ Detalhado nó a nó em `agent-behavior.md`.
   último valor não-nulo em vez de assumir zero (zero e "não reportou" são
   coisas diferentes; confundir as duas produz um scale-down bonito e errado).
 - **Escopo de escrita minimizado e isolado.** Sobre a Admin API, o único ponto
-  de escrita é `AtlasClient.scale_cluster` (`backend/atlas_client.py:186-197`),
+  de escrita é `AtlasClient.scale_cluster` (`backend/atlas_client.py:183-194`),
   chamado só depois de aprovação explícita — qualquer revisão de segurança tem
   um lugar único pra olhar. No assistente operacional, todas as 29 ferramentas
   MCP são somente-leitura ou apenas preparam uma proposta (`ClusterTools.prepare`,
@@ -132,7 +132,7 @@ Detalhado nó a nó em `agent-behavior.md`.
   render transformaria a Admin API no gargalo da própria ferramenta
   (`backend/atlas_client.py:82-115`, TTL de 60s pro primário e 30s pra listagens).
 - **Métrica vem do primário, resolvido explicitamente** — não do primeiro
-  processo que a lista devolver (`backend/atlas_client.py:203-273`, usa o hash do
+  processo que a lista devolver (`backend/atlas_client.py:200-270`, usa o hash do
   cluster na `connectionString`, porque nomes genéricos de cluster colidem com
   "mongodb" no hostname de qualquer cluster).
 - **Identidade do cluster pelo host, não pelo hash do projeto.** Explain, criar
